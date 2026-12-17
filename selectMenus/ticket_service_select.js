@@ -11,6 +11,8 @@ const LogModel = require('../models/Log');
 const EmbedUtils = require('../utils/embedBuilder');
 const Logger = require('../utils/logger');
 
+const TICKET_ADMIN_ROLE_IDS = ['1489721106184016022', '1489721119312445512'];
+
 module.exports = {
     customId: 'ticket_service_select',
 
@@ -118,6 +120,24 @@ module.exports = {
                 }
             ];
 
+            // Les rôles mentionnés doivent également voir et traiter le ticket.
+            const allowedRoleIds = new Set(serviceRoles.map(role => role.id));
+            for (const roleId of TICKET_ADMIN_ROLE_IDS) {
+                const exists = guild.roles.cache.has(roleId) || await guild.roles.fetch(roleId).then(Boolean).catch(() => false);
+                if (exists) allowedRoleIds.add(roleId);
+                else Logger.warn(`Rôle administrateur ${roleId} introuvable dans le serveur`);
+            }
+            for (const roleId of allowedRoleIds) {
+                permissions.push({
+                    id: roleId,
+                    allow: [
+                        PermissionFlagsBits.ViewChannel,
+                        PermissionFlagsBits.SendMessages,
+                        PermissionFlagsBits.ReadMessageHistory
+                    ]
+                });
+            }
+
             const ticketChannel = await guild.channels.create({
                 name: channelName,
                 type: ChannelType.GuildText,
@@ -189,10 +209,12 @@ module.exports = {
             await ticketChannel.send({ embeds: [embed], components: [row, row2] });
 
             // Ping le(s) rôle(s)
-            if (serviceRoles.length > 0) {
-                const roleMentions = serviceRoles.map(r => `${r}`).join(' ');
+            const pingRoleIds = [...new Set([...TICKET_ADMIN_ROLE_IDS, ...serviceRoles.map(role => role.id)])];
+            if (pingRoleIds.length > 0) {
+                const roleMentions = pingRoleIds.map(roleId => `<@&${roleId}>`).join(' ');
                 await ticketChannel.send({
-                    content: `${roleMentions} - Nouveau ticket créé par ${interaction.user}`
+                    content: `${roleMentions} - Nouveau ticket créé par ${interaction.user}`,
+                    allowedMentions: { users: [userId], roles: pingRoleIds }
                 });
             }
 

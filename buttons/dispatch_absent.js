@@ -46,7 +46,8 @@ module.exports = {
                 .setCustomId('dispatch_absent')
                 .setLabel(`Absent (${data.absent.length})`)
                 .setStyle(ButtonStyle.Danger)
-                .setEmoji('🔴')
+                .setEmoji('🔴'),
+            new ButtonBuilder().setCustomId('dispatch_list').setLabel('Voir la liste').setStyle(ButtonStyle.Secondary).setEmoji('📋')
         );
 
         try {

@@ -51,7 +51,15 @@ function buildTicketPanel(guildId) {
             .setEmoji('🔒')
     );
 
-    return { embeds: [EmbedUtils.deploy(guildId)], components: [row1, row2] };
+    const row3 = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('training_request')
+            .setLabel('Demande de formation')
+            .setStyle(ButtonStyle.Success)
+            .setEmoji('☑️')
+    );
+
+    return { embeds: [EmbedUtils.deploy(guildId)], components: [row1, row2, row3] };
 }
 
 async function deployTicketPanel(guild, channel, options = {}) {

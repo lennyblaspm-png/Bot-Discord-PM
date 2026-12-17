@@ -72,7 +72,12 @@ Merci de votre collaboration et de votre vigilance pour assurer une couverture o
                 .setCustomId('dispatch_absent')
                 .setLabel('Absent (0)')
                 .setStyle(ButtonStyle.Danger)
-                .setEmoji('🔴')
+                .setEmoji('🔴'),
+            new ButtonBuilder()
+                .setCustomId('dispatch_list')
+                .setLabel('Voir la liste')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('📋')
         );
 
         try {
