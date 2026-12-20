@@ -52,6 +52,8 @@ const forms = {
     }
 };
 
+const pendingRecruitmentAnswers = new Map();
+
 function createRequestModal(form) {
     const modal = new ModalBuilder()
         .setCustomId(form.modalId)
@@ -78,4 +80,4 @@ function readRequestAnswers(interaction, form) {
     }));
 }
 
-module.exports = { forms, createRequestModal, readRequestAnswers };
+module.exports = { forms, createRequestModal, readRequestAnswers, pendingRecruitmentAnswers };

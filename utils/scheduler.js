@@ -1,5 +1,5 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-const { responses, loadResponses, setAndSave, clearTodayDispatches } = require('./dispatchTracker');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { loadResponses, setAndSave } = require('./dispatchTracker');
 const EmbedUtils = require('./embedBuilder');
 const Logger = require('./logger');
 const AttendanceModel = require('../models/Attendance');
@@ -14,7 +14,6 @@ const absenceExpiryInProgress = new Set();
 // Tracking séparé pour chaque tâche
 let dispatchSentDate = null;
 let reminderSentDate = null;
-let summarySentDate = null;
 
 const DISPATCH_CHANNEL_ID = '1500956378334761090';
 const DISPATCH_ROLE_ID = '1489721198073090078';
@@ -52,7 +51,6 @@ function checkScheduledTasks() {
     // Reset les dates si on change de jour
     if (dispatchSentDate && dispatchSentDate !== today) dispatchSentDate = null;
     if (reminderSentDate && reminderSentDate !== today) reminderSentDate = null;
-    if (summarySentDate && summarySentDate !== today) summarySentDate = null;
 
     checkAttendanceReminders();
     expireAbsences();
@@ -185,12 +183,6 @@ function checkScheduledTasks() {
         sendDispatchReminder();
     }
 
-    // Résumé à 21h00
-    if (hours === 21 && minutes === 0 && summarySentDate !== today) {
-        summarySentDate = today;
-        Logger.info('[Scheduler] Déclenchement résumé 21h');
-        sendDispatchSummary();
-    }
 }
 
 async function sendDispatchReminder() {
@@ -291,121 +283,6 @@ Merci de votre collaboration et de votre vigilance pour assurer une couverture o
     } catch (error) {
         Logger.error('[Scheduler] Erreur envoi dispatch', error);
     }
-}
-
-async function sendDispatchSummary() {
-    if (!client) return;
-
-    Logger.info(`[Dispatch] Début résumé. ${responses.size} dispatch(es) en mémoire.`);
-
-    if (responses.size === 0) {
-        Logger.warn('[Dispatch] Aucun dispatch en mémoire! Le dispatch de 8h a-t-il été envoyé?');
-        return;
-    }
-
-    try {
-        // Ignorer les entrées NDS (système distinct) : seules les entrées dispatch comptent
-        const dispatchEntries = [...responses.values()].filter(d => !String(d.dispatchDate || '').startsWith('nds_'));
-        if (dispatchEntries.length === 0) {
-            Logger.warn('[Dispatch] Aucune entrée dispatch en mémoire! Le dispatch de 8h a-t-il été envoyé?');
-            return;
-        }
-
-        const guild = client.guilds.cache.get(dispatchEntries[0].guildId);
-        if (!guild) {
-            Logger.error('[Dispatch] Guild introuvable');
-            return;
-        }
-
-        const channel = await client.channels.fetch(DISPATCH_CHANNEL_ID);
-        if (!channel) {
-            Logger.error(`[Dispatch] Salon dispatch ${DISPATCH_CHANNEL_ID} introuvable`);
-            return;
-        }
-
-        const dispatchRole = guild.roles.cache.get(DISPATCH_ROLE_ID);
-        if (!dispatchRole) {
-            Logger.error(`[Dispatch] Rôle dispatch ${DISPATCH_ROLE_ID} introuvable`);
-            return;
-        }
-
-        const allMemberIds = dispatchRole.members.filter(m => !m.user.bot).map(m => m.id);
-        Logger.info(`[Dispatch] ${allMemberIds.length} membres avec le rôle dispatch`);
-
-        // Fusionner toutes les réponses suivies en un seul bilan
-        const present = new Set();
-        const retard = new Set();
-        const absent = new Set();
-        const retardJustifications = {};
-
-        for (const data of dispatchEntries) {
-            (data.present || []).forEach(id => present.add(id));
-            (data.retard || []).forEach(id => retard.add(id));
-            (data.absent || []).forEach(id => absent.add(id));
-            Object.assign(retardJustifications, data.retardJustifications || {});
-        }
-
-        // Une personne ne peut être que dans une seule catégorie (priorité : retard > absent > présent)
-        absent.forEach(id => { present.delete(id); retard.delete(id); });
-        present.forEach(id => { retard.delete(id); });
-
-        const responded = new Set([...present, ...retard, ...absent]);
-        const noResponse = allMemberIds.filter(id => !responded.has(id));
-
-        Logger.info(`[Dispatch] Présents: ${present.size}, Retards: ${retard.size}, Absents: ${absent.size}, Pas de réponse: ${noResponse.length}`);
-
-        const formatList = (arr, emoji, justifications = null) => {
-            if (arr.length === 0) return 'Aucun';
-            return [...arr].map(id => {
-                const member = guild.members.cache.get(id);
-                const name = member ? `<@${id}>` : 'Inconnu';
-                if (justifications && justifications[id]) {
-                    const j = justifications[id];
-                    return `${emoji} ${name} ― \`${j.arrivalTime}\` ― ${j.reason}`;
-                }
-                return `${emoji} ${name}`;
-            }).join('\n');
-        };
-
-        const formatNoResponse = (arr) => {
-            if (arr.length === 0) return 'Aucun';
-            return arr.map(id => {
-                const member = guild.members.cache.get(id);
-                return `❓ ${member ? `<@${id}>` : 'Inconnu'}`;
-            }).join('\n');
-        };
-
-        const dateStr = new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-
-        const summaryEmbed = EmbedUtils.create(guild.id, {
-            title: `📋 Résumé Dispatch - ${dateStr}`,
-            description: `Bilan de présence du dispatch du **${dateStr}**.`,
-            fields: [
-                { name: `🟢 Présents (${present.size})`, value: formatList(present, '🟢'), inline: true },
-                { name: `🟠 Retards (${retard.size})`, value: formatList(retard, '🟠', retardJustifications), inline: true },
-                { name: `🔴 Absents (${absent.size})`, value: formatList(absent, '🔴'), inline: true },
-                { name: `❓ Pas de réponse (${noResponse.length})`, value: formatNoResponse(noResponse), inline: false }
-            ],
-            color: '#FFD700',
-            footer: 'Police Municipale de Paris - Résumé automatique'
-        });
-
-        // Un seul message, uniquement dans le salon dispatch
-        await channel.send({ content: `<@&${DISPATCH_ROLE_ID}>`, embeds: [summaryEmbed] });
-        Logger.info(`[Dispatch] Résumé envoyé dans #${channel.name}`);
-    } catch (error) {
-        Logger.error('[Dispatch] Erreur résumé dispatch', error);
-    }
-
-    // Nettoyer la mémoire ET la base pour éviter tout renvoi après un redémarrage
-    // (on conserve les entrées NDS qui ont leur propre suivi à 48h)
-    for (const [messageId, data] of responses.entries()) {
-        if (!String(data.dispatchDate || '').startsWith('nds_')) {
-            responses.delete(messageId);
-        }
-    }
-    clearTodayDispatches();
-    Logger.info('[Dispatch] Mémoire nettoyée');
 }
 
 module.exports = { startScheduler };

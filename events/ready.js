@@ -10,6 +10,7 @@ const ConfigModel = require('../models/Config');
 const StaffModel = require('../models/Staff');
 const Logger = require('../utils/logger');
 const { deployTicketPanel } = require('../utils/ticketPanel');
+const { syncOpenTicketPermissions } = require('../utils/ticketPermissionSync');
 
 const TICKET_PANEL_CHANNEL_ID = '1489721713766695022';
 
@@ -31,6 +32,10 @@ module.exports = {
             ServiceModel.initDefaults(guild.id);
             Logger.info(`Configuration initialisée pour ${guild.name}`);
         });
+
+        for (const guild of client.guilds.cache.values()) {
+            await syncOpenTicketPermissions(guild);
+        }
 
         // Mettre à jour les stats des agents en ligne
         client.guilds.cache.forEach(guild => {

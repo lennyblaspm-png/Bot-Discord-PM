@@ -95,7 +95,7 @@ Merci de votre collaboration et de votre vigilance pour assurer une couverture o
             Logger.info(`Dispatch envoyé dans #${channel.name} par ${interaction.user.tag}`);
 
             await interaction.reply({
-                content: `✅ Dispatch envoyé dans ${channel} !\n📋 Résumé automatique à **21h00**.`,
+                content: `✅ Dispatch envoyé dans ${channel} !`,
                 ephemeral: true
             });
         } catch (error) {

@@ -101,6 +101,11 @@ class TicketModel {
         return all('SELECT * FROM tickets WHERE guild_id = ? AND status = ?', [guildId, 'open']);
     }
 
+    /** Récupère tous les tickets d'un serveur, quel que soit leur statut */
+    static getAllByGuild(guildId) {
+        return all('SELECT * FROM tickets WHERE guild_id = ?', [guildId]);
+    }
+
     /**
      * Récupère les tickets inactifs
      */

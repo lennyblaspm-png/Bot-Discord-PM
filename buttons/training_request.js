@@ -1,37 +1,33 @@
-const { ChannelType, PermissionFlagsBits } = require('discord.js');
-
-const TRAINING_CHANNEL_ID = '1489721668883714271';
+const { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
 
 module.exports = {
     customId: 'training_request',
 
     async execute(interaction) {
-        await interaction.deferReply({ ephemeral: true });
+        const modal = new ModalBuilder()
+            .setCustomId('training_request_modal')
+            .setTitle('Demande de formation');
 
-        const channel = await interaction.guild.channels.fetch(TRAINING_CHANNEL_ID).catch(() => null);
-        if (!channel || channel.type !== ChannelType.GuildText) {
-            return interaction.editReply({ content: '❌ Le salon des demandes de formation est introuvable ou invalide.' });
-        }
+        const availability = new TextInputBuilder()
+            .setCustomId('training_availability')
+            .setLabel('Disponibilité cette semaine')
+            .setPlaceholder('Ex. mercredi après-midi, vendredi soir...')
+            .setStyle(TextInputStyle.Paragraph)
+            .setRequired(true)
+            .setMaxLength(1000);
 
-        const permissions = channel.permissionsFor(interaction.guild.members.me);
-        if (!permissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.CreatePublicThreads, PermissionFlagsBits.SendMessagesInThreads])) {
-            return interaction.editReply({ content: '❌ Je n’ai pas les permissions nécessaires dans le salon des formations.' });
-        }
+        const requestedTraining = new TextInputBuilder()
+            .setCustomId('training_requested')
+            .setLabel('Formation demandée')
+            .setPlaceholder('Indiquez la formation souhaitée')
+            .setStyle(TextInputStyle.Paragraph)
+            .setRequired(true)
+            .setMaxLength(1000);
 
-        const starter = await channel.send({
-            content: `☑️ Demande de formation de ${interaction.user}`,
-            allowedMentions: { users: [interaction.user.id] }
-        });
-        const thread = await starter.startThread({
-            name: `Formation - ${interaction.user.username}`.slice(0, 100),
-            autoArchiveDuration: 1440,
-            reason: `Demande de formation de ${interaction.user.tag}`
-        });
-
-        await thread.send({
-            content: `${interaction.user}, décrivez ici la formation souhaitée.`,
-            allowedMentions: { users: [interaction.user.id] }
-        });
-        return interaction.editReply({ content: `✅ Votre demande est créée : ${thread}` });
+        modal.addComponents(
+            new ActionRowBuilder().addComponents(availability),
+            new ActionRowBuilder().addComponents(requestedTraining)
+        );
+        await interaction.showModal(modal);
     }
 };
