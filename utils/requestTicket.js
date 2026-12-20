@@ -127,13 +127,17 @@ async function createRequestTicket(interaction, client, options, answers = []) {
         ];
 
         await ticketChannel.send({ embeds: [embed], components: controls });
-        for (const answer of answers) {
-            const answerEmbed = EmbedUtils.create(guild.id, {
-                title: answer.label,
-                description: answer.value,
+        if (answers.length > 0) {
+            const answersEmbed = EmbedUtils.create(guild.id, {
+                title: '📋 Réponses du formulaire',
+                fields: answers.map(answer => ({
+                    name: answer.label.slice(0, 256),
+                    value: (answer.value || '—').slice(0, 1024),
+                    inline: false
+                })),
                 color: '#1E3A5F'
             });
-            await ticketChannel.send({ embeds: [answerEmbed], allowedMentions: { parse: [] } });
+            await ticketChannel.send({ embeds: [answersEmbed], allowedMentions: { parse: [] } });
         }
         await ticketChannel.send({
             content: `${roles.map(role => `${role}`).join(' ')} — Nouveau ticket créé par ${interaction.user}`,

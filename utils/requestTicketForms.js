@@ -7,13 +7,22 @@ const {
 
 const forms = {
     recruitment: {
+        modalId: 'rc_recruitment_modal',
+        title: 'Formulaire de recrutement',
         ticket: {
             service: 'Centre de Recrutement de la Police Municipale',
             slug: 'recrutement',
             emoji: '👮',
             categoryId: '1489721395511431300',
             roleIds: ['1489721185334722570']
-        }
+        },
+        fields: [
+            { id: 'rp_name', label: 'NOM Prénom RP', style: TextInputStyle.Short },
+            { id: 'current_situation', label: 'Quelle est votre situation actuelle ?', style: TextInputStyle.Short },
+            { id: 'join_reason', label: 'Pourquoi souhaitez-vous nous rejoindre ?', style: TextInputStyle.Paragraph },
+            { id: 'motivation_letter', label: 'Lettre de Motivation', style: TextInputStyle.Paragraph },
+            { id: 'cv', label: 'CV (lien)', style: TextInputStyle.Short, placeholder: 'Lien vers votre CV' }
+        ]
     },
     direction: {
         modalId: 'rc_direction_modal',
@@ -43,6 +52,8 @@ const forms = {
     }
 };
 
+const pendingRecruitmentAnswers = new Map();
+
 function createRequestModal(form) {
     const modal = new ModalBuilder()
         .setCustomId(form.modalId)
@@ -69,4 +80,4 @@ function readRequestAnswers(interaction, form) {
     }));
 }
 
-module.exports = { forms, createRequestModal, readRequestAnswers };
+module.exports = { forms, createRequestModal, readRequestAnswers, pendingRecruitmentAnswers };
