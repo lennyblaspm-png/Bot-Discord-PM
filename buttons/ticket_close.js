@@ -3,7 +3,6 @@
  * Ferme un ticket
  */
 
-const { ActionRowBuilder } = require('discord.js');
 const TicketModel = require('../models/Ticket');
 const LogModel = require('../models/Log');
 const EmbedUtils = require('../utils/embedBuilder');
@@ -90,7 +89,11 @@ module.exports = {
                     }
                 }
             } catch (error) {
-                Logger.error('Erreur lors de l\'envoi du transcript en MP', error);
+                if ([50278, 50007].includes(Number(error.code))) {
+                    Logger.info(`Transcript du ticket #${ticket.ticket_number} non envoyé en MP : destinataire inaccessible.`);
+                } else {
+                    Logger.error('Erreur lors de l\'envoi du transcript en MP', error);
+                }
             }
 
             // Envoyer les informations de fermeture et le transcript HTML dans le salon dédié.
