@@ -113,6 +113,7 @@ module.exports = {
     SERVICE_REPORT: 'Rapport',
     SERVICE_COMPLAINT: 'Plainte',
     SERVICE_RESIGNATION: 'Démission',
+    SERVICE_CYNO: 'Cyno',
 
     // Actions
     ACTION_CLAIM: 'Prendre en charge',

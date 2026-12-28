@@ -30,12 +30,22 @@ module.exports = {
         await interaction.deferReply();
 
         try {
-            // Générer la transcription
-            const transcript = await TranscriptUtils.generate(channel, ticket);
-
-            // Calculer les statistiques
             const createdAt = new Date(ticket.created_at);
             const closedAt = new Date();
+            const categoryChannel = ticket.category_id
+                ? await interaction.guild.channels.fetch(ticket.category_id).catch(() => null)
+                : channel.parent;
+            const categoryName = categoryChannel?.name || 'Catégorie inconnue';
+
+            // Générer la transcription
+            const transcript = await TranscriptUtils.generate(channel, ticket, {
+                creatorTag: (await client.users.fetch(ticket.creator_id).catch(() => null))?.tag || ticket.creator_id,
+                closerTag: interaction.user.tag,
+                categoryName,
+                closedAt
+            });
+
+            // Calculer les statistiques
             const totalTime = Math.round((closedAt - createdAt) / 60000); // minutes
 
             // Fermer le ticket
@@ -83,24 +93,35 @@ module.exports = {
                 Logger.error('Erreur lors de l\'envoi du transcript en MP', error);
             }
 
-            // Envoyer le transcript dans le salon de logs
+            // Envoyer les informations de fermeture et le transcript HTML dans le salon dédié.
             const config = require('../config/config');
-            const logChannel = interaction.guild.channels.cache.find(c => c.name === config.ticketTranscriptChannel);
-            
-            if (logChannel && transcript) {
+            try {
+                const logChannel = await interaction.guild.channels.fetch(config.ticketClosedLogChannelId).catch(() => null);
+                if (!logChannel?.isTextBased()) {
+                    throw new Error(`Salon de logs des tickets fermé introuvable (${config.ticketClosedLogChannelId})`);
+                }
+
                 const logEmbed = EmbedUtils.create(guildId, {
-                    title: `📋 Transcript - Ticket #${ticket.ticket_number}`,
+                    title: `🔒 Ticket #${ticket.ticket_number} fermé`,
+                    description: `Salon : <#${channel.id}>`,
                     fields: [
-                        { name: 'Créé par', value: `<@${ticket.creator_id}>`, inline: true },
+                        { name: 'Ouvert par', value: `<@${ticket.creator_id}>`, inline: true },
+                        { name: 'Catégorie', value: categoryName, inline: true },
                         { name: 'Service', value: ticket.service, inline: true },
-                        { name: 'Durée', value: `${totalTime} minutes`, inline: true }
-                    ]
+                        { name: 'Fermé par', value: `<@${userId}>`, inline: true },
+                        { name: 'Durée', value: `${totalTime} minute(s)`, inline: true },
+                        { name: 'Messages', value: `${ticket.message_count}`, inline: true },
+                        { name: 'Fermé le', value: closedAt.toLocaleString('fr-FR'), inline: false }
+                    ],
+                    color: '#FF0000'
                 });
 
                 await logChannel.send({
                     embeds: [logEmbed],
-                    files: [{ attachment: transcript, name: `ticket-${ticket.ticket_number}.html` }]
+                    files: transcript ? [{ attachment: transcript, name: `ticket-${ticket.ticket_number}.html` }] : []
                 });
+            } catch (error) {
+                Logger.error('Erreur lors de l’envoi du log de fermeture du ticket', error);
             }
 
             await interaction.editReply({

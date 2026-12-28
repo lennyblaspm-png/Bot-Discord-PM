@@ -10,7 +10,7 @@ class TranscriptUtils {
     /**
      * Génère une transcription HTML
      */
-    static async generate(channel, ticket) {
+    static async generate(channel, ticket, closure = {}) {
         try {
             // Récupérer tous les messages
             const messages = [];
@@ -35,7 +35,7 @@ class TranscriptUtils {
             messages.sort((a, b) => a.createdTimestamp - b.createdTimestamp);
 
             // Générer le HTML
-            const html = this.generateHTML(messages, ticket, channel);
+            const html = this.generateHTML(messages, ticket, channel, closure);
 
             // Sauvegarder le fichier
             const transcriptDir = path.join(__dirname, '..', 'transcripts');
@@ -57,7 +57,7 @@ class TranscriptUtils {
     /**
      * Génère le HTML de la transcription
      */
-    static generateHTML(messages, ticket, channel) {
+    static generateHTML(messages, ticket, channel, closure = {}) {
         const messagesHTML = messages.map(msg => {
             const author = msg.author;
             const timestamp = new Date(msg.createdTimestamp).toLocaleString('fr-FR');
@@ -317,8 +317,10 @@ class TranscriptUtils {
 <body>
     <div class="header">
         <h1>📋 Transcript - Ticket #${ticket.ticket_number}</h1>
-        <p>Service: ${ticket.service} | Créé le: ${new Date(ticket.created_at).toLocaleString('fr-FR')}</p>
-        <p>Salon: #${channel.name} | Messages: ${messages.length}</p>
+        <p>Ouvert par : ${this.escapeHTML(closure.creatorTag || ticket.creator_id)} | Service : ${this.escapeHTML(ticket.service)}</p>
+        <p>Catégorie : ${this.escapeHTML(closure.categoryName || ticket.category_id || 'Inconnue')} | Créé le : ${new Date(ticket.created_at).toLocaleString('fr-FR')}</p>
+        <p>Fermé par : ${this.escapeHTML(closure.closerTag || 'Inconnu')} | Fermé le : ${closure.closedAt ? new Date(closure.closedAt).toLocaleString('fr-FR') : 'Inconnu'}</p>
+        <p>Salon: #${this.escapeHTML(channel.name)} | Messages: ${messages.length}</p>
     </div>
     <div class="messages">
         ${messagesHTML}

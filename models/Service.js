@@ -74,18 +74,31 @@ class ServiceModel {
             { name: 'Chef de Police', emoji: '👮', color: '#FFD700', description: 'Commandement Police', category_id: '1501170914195148930', role_id: '1489721115873120266', sort_order: 3 },
             { name: 'Chef de Service de Première Classe', emoji: '⭐', color: '#00FF00', description: 'Service 1ère Classe', category_id: '1570062288864415896', role_id: '1489721128397308015;1489721130980872482', sort_order: 4 },
             { name: 'Chef de Service de Seconde Classe', emoji: '🌟', color: '#32CD32', description: 'Service 2ème Classe', category_id: '1570062288864415896', role_id: '1489721128397308015;1489721130980872482', sort_order: 5 },
-            { name: 'BMU', emoji: '🚨', color: '#0000FF', description: 'Brigade Motorisée Urbaine', category_id: '1501231507304612164', role_id: '1533080263142408252', sort_order: 6 },
+            { name: 'BMU', emoji: '🚨', color: '#0000FF', description: 'Brigade Motorisée Urbaine', category_id: '1501231507304612164', role_id: '1533080263142408252;1587151188619436224', sort_order: 6 },
             { name: 'GSI', emoji: '🔍', color: '#8A2BE2', description: 'Groupe de Soutien et d\'Intervention', category_id: '1501231537067393146', role_id: '1489721206943912116', sort_order: 7 },
             { name: 'Brigade VTT', emoji: '🏍️', color: '#FF69B4', description: 'Brigade VTT', category_id: '1530981106621616388', role_id: '822122011442413590', sort_order: 8 },
             { name: 'Suggestions Police Municipale', emoji: '💡', color: '#00CED1', description: 'Suggestions et Améliorations', category_id: '1501231567408730112', role_id: '1489721119312445512;1489721106184016022', sort_order: 9 },
             { name: 'Rapport', emoji: '📝', color: '#FFA500', description: 'Rapports d\'activité', category_id: '1501231598555889826', role_id: '1489721119312445512', sort_order: 10 },
             { name: 'Plainte', emoji: '⚠️', color: '#DC143C', description: 'Plaintes et Signalements', category_id: '1501231630990184609', role_id: '1489721106184016022', sort_order: 11 },
-            { name: 'Démission', emoji: '📋', color: '#808080', description: 'Demandes de Démission', category_id: '1501231678373494784', role_id: '1489721119312445512', sort_order: 12 }
+            { name: 'Démission', emoji: '📋', color: '#808080', description: 'Demandes de Démission', category_id: '1501231678373494784', role_id: '1489721119312445512', sort_order: 12 },
+            { name: 'Cyno', emoji: '🐕', color: '#8B4513', description: 'Brigade Cynophile', category_id: '1570864627498360963', role_id: '1489721106184016022;1489721119312445512;1583188908127297556', sort_order: 13 }
         ];
 
         if (this.getAll(guildId).length === 0) {
             defaults.forEach(service => this.create({ ...service, guild_id: guildId }));
             return;
+        }
+
+        // Ajoute Cyno aux serveurs déjà configurés
+        if (!this.getByName(guildId, 'Cyno')) {
+            this.create({ ...defaults.find(service => service.name === 'Cyno'), guild_id: guildId });
+        }
+
+        // Ajoute le nouveau rôle admin à BMU sans retirer les rôles déjà configurés
+        const bmu = this.getByName(guildId, 'BMU');
+        const bmuRoles = String(bmu?.role_id || '').split(';').filter(Boolean);
+        if (bmu && !bmuRoles.includes('1587151188619436224')) {
+            this.update(guildId, 'BMU', { role_id: [...bmuRoles, '1587151188619436224'].join(';') });
         }
 
         const chefServices = defaults.filter(service => service.name.startsWith('Chef de Service de '));

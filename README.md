@@ -75,6 +75,7 @@ Le grand panneau de tickets est automatiquement publié ou mis à jour au démar
 10. Rapport
 11. Plainte
 12. Démission
+13. Cyno
 
 ## Structure
 
